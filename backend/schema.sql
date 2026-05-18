@@ -12,7 +12,8 @@ CREATE TABLE IF NOT EXISTS oauth_auth_request (
 );
 
 CREATE TABLE IF NOT EXISTS oauth_session (
-    did TEXT NOT NULL PRIMARY KEY,
+    did TEXT NOT NULL,
+    session_id TEXT NOT NULL,
     handle TEXT,
     pds_url TEXT NOT NULL,
     authserver_iss TEXT NOT NULL,
@@ -20,5 +21,6 @@ CREATE TABLE IF NOT EXISTS oauth_session (
     refresh_token TEXT,
     dpop_authserver_nonce TEXT NOT NULL,
     dpop_pds_nonce TEXT,
-    dpop_private_jwk TEXT NOT NULL
+    dpop_private_jwk TEXT NOT NULL,
+    PRIMARY KEY (did, session_id)
 );

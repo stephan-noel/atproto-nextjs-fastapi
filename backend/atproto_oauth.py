@@ -7,7 +7,6 @@ from authlib.jose import JsonWebKey
 from authlib.common.security import generate_token
 from authlib.jose import jwt
 from authlib.oauth2.rfc7636 import create_s256_code_challenge
-from requests import Response
 import urllib.request
 
 from atproto_security import is_safe_url, hardened_http
@@ -81,7 +80,7 @@ def client_assertion_jwt(
             "aud": authserver_url,
             "jti": generate_token(),
             "iat": int(time.time()),
-            "exp": int(time.time())+(1*60), # expires in 1 minute
+            "exp": int(time.time()) + (1 * 60),  # expires in 1 minute
         },
         client_secret_jwk,
     ).decode("utf-8")
@@ -118,7 +117,7 @@ def auth_server_post(
     dpop_private_jwk: JsonWebKey,
     dpop_authserver_nonce: str,
     post_url: str,
-    post_data: dict
+    post_data: dict,
 ) -> Tuple[str, Response]:
     # Self-signed JWT using the private key declared in client metadata JWKS (confidential client)
     client_assertion = client_assertion_jwt(
@@ -152,6 +151,7 @@ def auth_server_post(
             resp = sess.post(post_url, data=post_data, headers={"DPoP": dpop_proof})
 
     return dpop_authserver_nonce, resp
+
 
 # Prepares and sends a pushed auth request (PAR) via HTTP POST to the Authorization Server.
 # Returns "state" id HTTP response on success, without checking HTTP response status
@@ -194,7 +194,7 @@ def send_par_auth_request(
         dpop_private_jwk=dpop_private_jwk,
         dpop_authserver_nonce="",  # not yet known
         post_url=par_url,
-        post_data=par_body
+        post_data=par_body,
     )
 
     return pkce_verifier, state, dpop_authserver_nonce, resp
@@ -218,7 +218,7 @@ def initial_token_request(
         "redirect_uri": redirect_uri,
         "grant_type": "authorization_code",
         "code": code,
-        "code_verifier": auth_request["pkce_verifier"]
+        "code_verifier": auth_request["pkce_verifier"],
     }
 
     token_url = authserver_meta["token_endpoint"]
@@ -235,7 +235,7 @@ def initial_token_request(
         dpop_private_jwk=dpop_private_jwk,
         dpop_authserver_nonce=auth_request["dpop_authserver_nonce"],
         post_url=token_url,
-        post_data=params
+        post_data=params,
     )
 
     resp.raise_for_status()
@@ -257,10 +257,7 @@ def refresh_token_request(
     # Re-fetch server metadata
     authserver_meta = fetch_authserver_meta(authserver_url)
 
-    params = {
-        "grant_type": "refresh_token",
-        "refresh_token": user["refresh_token"]
-    }
+    params = {"grant_type": "refresh_token", "refresh_token": user["refresh_token"]}
 
     # Retrieve the existing DPoP signing key for this account/session
     token_url = authserver_meta["token_endpoint"]
@@ -276,7 +273,7 @@ def refresh_token_request(
         dpop_private_jwk=dpop_private_jwk,
         dpop_authserver_nonce=dpop_authserver_nonce,
         post_url=token_url,
-        post_data=params
+        post_data=params,
     )
 
     if resp.status_code not in [200, 201]:
@@ -318,10 +315,7 @@ def revoke_token_request(
             dpop_private_jwk=dpop_private_jwk,
             dpop_authserver_nonce=dpop_authserver_nonce,
             post_url=revoke_url,
-            post_data={
-                "token": user[token_type],
-                "token_type_hint": token_type
-            }
+            post_data={"token": user[token_type], "token_type_hint": token_type},
         )
 
         resp.raise_for_status()
@@ -353,12 +347,14 @@ def pds_dpop_jwt(
     ).decode("utf-8")
     return dpop_proof
 
+
 # Minimal www-authenticate header parser, only supports the format expected for DPoP nonce errors
 def parse_www_authenticate(data: str) -> Tuple[str, dict]:
-	scheme, _, params = data.partition(" ")
-	items = urllib.request.parse_http_list(params)
-	opts = urllib.request.parse_keqv_list(items)
-	return scheme, opts
+    scheme, _, params = data.partition(" ")
+    items = urllib.request.parse_http_list(params)
+    opts = urllib.request.parse_keqv_list(items)
+    return scheme, opts
+
 
 # A resource server may signal the need for a [new] DPoP nonce via one of two methods
 # 1. WWW-Authenticate header with paramater error="use_dpop_nonce" (see https://datatracker.ietf.org/doc/html/rfc9449#RSNonce)

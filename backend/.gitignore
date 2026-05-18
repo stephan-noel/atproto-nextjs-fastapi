@@ -11,4 +11,5 @@ wheels/
 
 # more
 .env
+!.env.example
 *.sqlite
